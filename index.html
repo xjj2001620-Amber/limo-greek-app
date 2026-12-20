@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>希腊语耳机课</title>
+<meta name="claude:search" content="手机上用的希腊语听说练习应用。学习模式先播中文，再播三遍希腊语并留出跟读停顿；自测模式播中文后用语音识别判断是否说对，结果只存在本机，并能生成每日中文成绩报告。类似耳机里的语言听力课。">
+<meta name="theme-color" content="#0d5eaf">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1420);--ink:light-dark(#121722,#eef2f8);--mut:light-dark(#5b6576,#9aa6b8);--blue:#0d5eaf;--acc:#ff6a13;--card:light-dark(#f1f4f9,#182234);--ok:#1b8a4b;--mid:#c98a00;--bad:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans SC","PingFang SC",sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:24px;line-height:1.1}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+nav{display:flex;gap:6px;padding:10px 12px;background:var(--blue);position:sticky;top:0;z-index:2}
+nav button{flex:1;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;min-height:44px;font:600 16px system-ui}
+nav button[aria-current=true]{background:#fff;color:var(--blue)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.stage{background:var(--card);border-radius:18px;padding:20px 18px;text-align:center;min-height:250px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.phase{font-size:14px;color:var(--mut)}
+.zh{font-size:26px;font-weight:700;line-height:1.3}
+.el{font-size:21px;color:var(--blue);line-height:1.35}
+:root[data-theme=dark] .el{color:#7db4f0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .el{color:#7db4f0}}
+.heard{font-size:14px;color:var(--mut);min-height:1.5em}
+.verdict{font-weight:700;font-size:20px;min-height:1.4em}
+.mic{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--acc);margin-inline-end:6px;vertical-align:-1px}
+@media(prefers-reduced-motion:no-preference){.mic{animation:p 1s infinite}@keyframes p{50%{opacity:.25}}}
+.bar{height:8px;background:light-dark(#dde3ec,#26324a);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.row{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
+.big{flex:1 1 140px;min-height:56px;border:0;border-radius:14px;font:700 18px system-ui;background:var(--acc);color:#fff}
+.sec{flex:1 1 100px;min-height:48px;border:2px solid var(--blue);border-radius:14px;font:600 16px system-ui;background:transparent;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label.opt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+label.opt input{width:22px;height:22px}
+select{font:16px system-ui;min-height:44px;border-radius:10px;padding:0 8px;background:var(--card);color:inherit;border:1px solid var(--mut)}
+h2{font-size:20px;margin:22px 0 8px}
+.note{font-size:14px;color:var(--mut)}
+.warn{background:light-dark(#fff3e8,#3a2414);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+ol.list{padding:0;margin:0;list-style:none}
+ol.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid light-dark(#e2e7ef,#26324a)}
+ol.list .z{font-weight:600}
+ol.list .g{grid-column:1;color:var(--mut);font-size:14px}
+.tag{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;font-weight:700;padding:3px 8px;border-radius:8px;color:#fff;background:var(--mut);white-space:nowrap}
+.t-ok{background:var(--ok)}.t-mid{background:var(--mid)}.t-bad{background:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--card);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:28px;line-height:1.1}
+.stats span{font-size:13px;color:var(--mut)}
+pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:12px;font:15px/1.6 system-ui}
+.days{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}
+.days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--mut);height:100%}
+.days i{display:block;width:100%;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>希腊语耳机课</h1><p id="lessonName">第1课 · 工地沟通 · 10句</p></header>
+<nav>
+  <button id="tLearn" aria-current="true">学习</button>
+  <button id="tTest">自测</button>
+  <button id="tReport">报告</button>
+</nav>
+<main>
+  <div id="warn" class="warn" hidden></div>
+
+  <section id="vPlay">
+    <div class="stage" aria-live="polite">
+      <div class="phase" id="phase">戴上耳机，点“开始”</div>
+      <div class="zh" id="zh"></div>
+      <div class="el" id="el"></div>
+      <div class="heard" id="heard"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="bar"><i id="prog"></i></div>
+    </div>
+    <div class="row">
+      <button class="big" id="go">开始</button>
+      <button class="sec" id="skip" disabled>下一句</button>
+    </div>
+    <div id="learnOpts">
+      <label class="opt"><input type="checkbox" id="showEl" checked> 屏幕上显示希腊语原文</label>
+      <label class="opt"><input type="checkbox" id="learnListen" checked> 学习时在“轮到你说”的停顿里也悄悄记录</label>
+      <label class="opt">播放 <select id="rounds"><option value="1">1遍</option><option value="2">2遍</option><option value="3">3遍</option><option value="99">一直循环</option></select> 整课</label>
+      <label class="opt">希腊语语速 <select id="rate"><option value="0.8">慢</option><option value="0.95" selected>正常偏慢</option><option value="1.05">正常</option></select></label>
+    </div>
+    <div id="testOpts" hidden>
+      <label class="opt"><input type="checkbox" id="playAns" checked> 说完后播放标准答案</label>
+      <p class="note">自测：只播中文，“嘟”一声后说出希腊语。手机自动判断说对 / 部分对 / 没说出。昨天卡住的句子会出现两次。</p>
+    </div>
+    <h2>本课句子</h2>
+    <ol class="list" id="list"></ol>
+  </section>
+
+  <section id="vReport" hidden>
+    <h2 style="margin-top:4px">今天</h2>
+    <div class="stats" id="today"></div>
+    <h2>最近7天自测正确率</h2>
+    <div class="days" id="days"></div>
+    <h2>发给家人的报告</h2>
+    <pre class="rep" id="rep"></pre>
+    <div class="row">
+      <button class="big" id="share">发送今日报告</button>
+      <button class="sec" id="copy">复制</button>
+    </div>
+    <p class="note" id="shareMsg"></p>
+    <h2>每句掌握情况</h2>
+    <ol class="list" id="mastery"></ol>
+    <p class="note">数据只保存在这台手机的浏览器里，不会上传。语音识别在工地噪音下会误判，看趋势就好。</p>
+    <div class="row"><button class="sec" id="reset">清空所有记录</button></div>
+    <p class="note" id="resetMsg"></p>
+  </section>
+</main>
+
+<script>
+{
+const LESSON = {
+  id: 'l1', name: '第1课 · 工地沟通',
+  items: [
+    {id:'s1', key:'刷漆', zh:'你们什么时候能刷完漆？', el:'Πότε θα τελειώσετε το βάψιμο;'},
+    {id:'s2', key:'总价', zh:'总共要多少钱？', el:'Πόσο θα κοστίσει συνολικά;'},
+    {id:'s3', key:'几点来', zh:'你们明天几点来？', el:'Τι ώρα θα έρθετε αύριο;'},
+    {id:'s4', key:'瓷砖', zh:'我们还需要更多瓷砖。', el:'Χρειαζόμαστε κι άλλα πλακάκια.'},
+    {id:'s5', key:'漏水', zh:'浴室漏水了。', el:'Υπάρχει διαρροή στο μπάνιο.'},
+    {id:'s6', key:'没电', zh:'厨房没电了。', el:'Δεν έχει ρεύμα στην κουζίνα.'},
+    {id:'s7', key:'报价', zh:'您能把报价发给我吗？', el:'Μπορείτε να μου στείλετε την προσφορά;'},
+    {id:'s8', key:'许可', zh:'需要城建局的许可吗？', el:'Χρειάζεται άδεια από την πολεοδομία;'},
+    {id:'s9', key:'墙没干', zh:'小心，墙还没干。', el:'Προσέξτε, ο τοίχος είναι ακόμα υγρός.'},
+    {id:'s10', key:'付款', zh:'活干完了我再付钱给您。', el:'Θα σας πληρώσω όταν τελειώσει η δουλειά.'}
+  ]
+};
+const KEY = 'greek-app-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const dayStr = (d=new Date()) => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays = (s,n) => { const [y,m,d]=s.split('-').map(Number); return dayStr(new Date(y,m-1,d+n)); };
+const byId = Object.fromEntries(LESSON.items.map(x=>[x.id,x]));
+
+// ---------- storage ----------
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } }
+let db = load();
+db.log ||= [];        // {t, day, id, mode:'test'|'learn', r:'ok'|'mid'|'bad'|'na', s:score, heard}
+db.srs ||= {};        // id -> {box, due, last}
+db.secs ||= {};       // day -> seconds practised
+db.opts ||= {};
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+
+// ---------- Greek matching ----------
+function norm(s){
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/ς/g,'σ').replace(/[^a-zα-ω0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[n];
+}
+function wordSim(a,b){ return 1 - lev(a,b)/Math.max(a.length,b.length); }
+function score(target, heard){
+  const t = norm(target).split(' ').filter(Boolean);
+  const h = norm(heard).split(' ').filter(Boolean);
+  if(!t.length || !h.length) return 0;
+  const used = new Set(); let got = 0;
+  for(const w of t){
+    let best=0, bi=-1;
+    h.forEach((x,i)=>{ if(used.has(i)) return; const s=wordSim(w,x); if(s>best){best=s;bi=i;} });
+    if(best >= 0.7){ got++; used.add(bi); } else if(best >= 0.5){ got += 0.5; used.add(bi); }
+  }
+  return got / t.length;
+}
+const grade = s => s >= 0.8 ? 'ok' : s >= 0.4 ? 'mid' : 'bad';
+const LABEL = {ok:'说对', mid:'部分对', bad:'没说出', na:'未检测'};
+
+// ---------- audio helpers ----------
+const synth = window.speechSynthesis;
+let voices = [];
+function loadVoices(){ voices = synth ? synth.getVoices() : []; }
+if(synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
+const pick = lang => voices.find(v=>v.lang.replace('_','-').toLowerCase()===lang.toLowerCase())
+                   || voices.find(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+let stopFlag = false, skipFlag = false;
+const sleep = ms => new Promise(r => { const t0=Date.now(); const tick=()=>{ if(stopFlag||skipFlag||Date.now()-t0>=ms) r(); else setTimeout(tick,100); }; tick(); });
+function speak(text, lang, rate=1){
+  return new Promise(res => {
+    if(!synth || stopFlag || skipFlag) return res(0);
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = rate; const v = pick(lang); if(v) u.voice = v;
+    const t0 = Date.now(); let done=false;
+    const fin = () => { if(done) return; done=true; clearInterval(w); res(Date.now()-t0); };
+    u.onend = fin; u.onerror = fin;
+    const w = setInterval(()=>{ if(stopFlag||skipFlag){ synth.cancel(); fin(); } }, 150);
+    setTimeout(fin, 15000);
+    synth.speak(u);
+  });
+}
+let actx;
+function beep(freq=880, ms=160, vol=0.18){
+  try{
+    actx ||= new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.frequency.value=freq; g.gain.value=vol; o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+ms/1000);
+  }catch(e){}
+  return sleep(ms+60);
+}
+const goodTone = async()=>{ await beep(660,110); await beep(990,140); };
+const badTone = ()=> beep(300,220,0.14);
+
+// ---------- speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let srLocal = false, srProblem = '';
+async function prepSR(){
+  if(!SR){ srProblem = '这个浏览器不支持语音识别，请用安卓上的 Chrome 打开。'; return; }
+  try{
+    if(SR.available){
+      const st = await SR.available({langs:['el-GR'], processLocally:true});
+      if(st === 'available') srLocal = true;
+      else if((st === 'downloadable' || st === 'downloading') && SR.install){
+        SR.install({langs:['el-GR'], processLocally:true}).then(ok=>{ if(ok) srLocal = true; }).catch(()=>{});
+      }
+    }
+  }catch(e){}
+}
+function listen(ms){
+  return new Promise(res => {
+    if(!SR || stopFlag || skipFlag) return res({alts:[], err:'nosr'});
+    const r = new SR();
+    r.lang = 'el-GR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
+    if(srLocal){ try{ r.processLocally = true; }catch(e){} }
+    let finals = [], interim = '', err = '', done = false;
+    r.onresult = e => {
+      interim = '';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const x = e.results[i];
+        if(x.isFinal) finals.push(Array.from(x).map(a=>a.transcript)); else interim += x[0].transcript;
+      }
+      const shown = finals.map(f=>f[0]).join(' ') + ' ' + interim;
+      $('heard').textContent = '听到：' + shown.trim();
+    };
+    r.onerror = e => { err = e.error; };
+    const end = () => {
+      if(done) return; done = true; clearInterval(w); clearTimeout(tm);
+      // build candidate strings: each alternative of the last final, joined with earlier best finals
+      const base = finals.slice(0,-1).map(f=>f[0]).join(' ');
+      const last = finals.length ? finals[finals.length-1] : [];
+      const alts = last.map(a => (base+' '+a).trim());
+      if(interim) alts.push((finals.map(f=>f[0]).join(' ')+' '+interim).trim());
+      res({alts, err});
+    };
+    r.onend = end;
+    const tm = setTimeout(()=>{ try{ r.stop(); }catch(e){} setTimeout(end, 1200); }, ms);
+    const w = setInterval(()=>{ if(stopFlag||skipFlag){ try{ r.abort(); }catch(e){} end(); } }, 150);
+    try{ r.start(); }catch(e){ err = 'start'; end(); }
+  });
+}
+function judge(target, out){
+  if(!out.alts.length && out.err && out.err !== 'no-speech') return {r:'na', s:0, heard:'', err:out.err};
+  let best = 0, heard = out.alts[0] || '';
+  for(const a of out.alts){ const s = score(target, a); if(s > best){ best = s; heard = a; } }
+  return {r: grade(best), s: Math.round(best*100)/100, heard};
+}
+const ERRTXT = {'network':'语音识别需要网络（手机流量即可）', 'not-allowed':'没有麦克风权限：请在 Chrome 里允许麦克风', 'service-not-allowed':'没有麦克风权限', 'audio-capture':'没找到麦克风', 'language-not-supported':'手机还没装希腊语语音识别'};
+
+// ---------- spaced repetition ----------
+const GAPS = [1,1,2,4,7,14];
+function record(id, mode, res){
+  const day = dayStr();
+  db.log.push({t:Date.now(), day, id, mode, r:res.r, s:res.s, heard:(res.heard||'').slice(0,120)});
+  if(db.log.length > 5000) db.log = db.log.slice(-5000);
+  if(mode === 'test' && res.r !== 'na'){
+    const c = db.srs[id] || {box:0};
+    if(res.r === 'ok') c.box = Math.min(c.box+1, GAPS.length-1);
+    else if(res.r === 'bad') c.box = 0;
+    c.due = addDays(day, res.r === 'ok' ? GAPS[c.box] : 1);
+    c.last = res.r; c.lastDay = day;
+    db.srs[id] = c;
+  }
+  save();
+}
+function stuckIds(){ // last test result not ok
+  return LESSON.items.filter(x => db.srs[x.id] && db.srs[x.id].last && db.srs[x.id].last !== 'ok').map(x=>x.id);
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function testQueue(){
+  const today = dayStr();
+  const ids = LESSON.items.map(x=>x.id);
+  const q = shuffle([...ids]);
+  const extra = shuffle(stuckIds().filter(id => db.srs[id].lastDay !== today || true));
+  // stuck sentences appear a second time, in the second half
+  const half = Math.ceil(q.length/2);
+  extra.forEach((id,i) => q.splice(half + i*2 + 1, 0, id));
+  return q;
+}
+
+// ---------- UI ----------
+let mode = 'learn', running = false;
+function setTab(t){
+  if(running) stop();
+  mode = t === 'report' ? mode : t;
+  $('tLearn').setAttribute('aria-current', t==='learn');
+  $('tTest').setAttribute('aria-current', t==='test');
+  $('tReport').setAttribute('aria-current', t==='report');
+  $('vPlay').hidden = t==='report';
+  $('vReport').hidden = t!=='report';
+  $('learnOpts').hidden = t!=='learn';
+  $('testOpts').hidden = t!=='test';
+  $('phase').textContent = t==='test' ? '自测：听中文，“嘟”一声后说希腊语' : '戴上耳机，点“开始”';
+  ['zh','el','heard','verdict'].forEach(i=>$(i).textContent='');
+  if(t==='report') renderReport();
+  renderList();
+}
+function show(phase, item, showEl){
+  $('phase').textContent = phase;
+  if(item){ $('zh').textContent = item.zh; $('el').textContent = showEl ? item.el : ''; }
+}
+function lastResult(id){
+  for(let i=db.log.length-1;i>=0;i--){ const l=db.log[i]; if(l.id===id && l.mode==='test' && l.r!=='na') return l.r; }
+  return null;
+}
+function renderList(){
+  $('list').innerHTML = LESSON.items.map(x => {
+    const r = lastResult(x.id);
+    return `<li><span class="z">${esc(x.zh)}</span><span class="tag ${r?'t-'+r:''}">${r?LABEL[r]:'未测'}</span><span class="g">${esc(x.el)}</span></li>`;
+  }).join('');
+}
+function setProg(i,n){ $('prog').style.width = (n? Math.round(i/n*100):0) + '%'; }
+
+let wake = null;
+async function keepAwake(on){
+  try{
+    if(on && 'wakeLock' in navigator){ wake = await navigator.wakeLock.request('screen'); }
+    else if(!on && wake){ await wake.release(); wake = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if(running && document.visibilityState==='visible') keepAwake(true); });
+
+let secT = 0;
+function tickTime(){
+  const now = Date.now();
+  if(secT){ const d = dayStr(); db.secs[d] = (db.secs[d]||0) + Math.round((now-secT)/1000); save(); }
+  secT = running ? now : 0;
+}
+setInterval(()=>{ if(running) tickTime(); }, 15000);
+
+async function runLearn(){
+  const rounds = +$('rounds').value, rate = +$('rate').value;
+  const showEl = $('showEl').checked, listenOn = $('learnListen').checked;
+  const items = LESSON.items;
+  for(let r=0; r<rounds && !stopFlag; r++){
+    for(let i=0; i<items.length && !stopFlag; i++){
+      skipFlag = false;
+      const it = items[i]; setProg(i, items.length);
+      $('heard').textContent=''; $('verdict').textContent='';
+      show(`第${r+1}遍 · ${i+1}/${items.length} · 中文`, it, false);
+      await speak(it.zh, 'zh-CN', 1); await sleep(600);
+      let dur = 2500;
+      for(let k=1;k<=3 && !skipFlag && !stopFlag;k++){
+        show(`希腊语 ${k}/3 · 跟着说`, it, showEl);
+        dur = await speak(it.el, 'el-GR', rate) || dur;
+        await sleep(Math.max(1500, dur*1.2));
+      }
+      if(skipFlag || stopFlag) continue;
+      show('轮到你：说出希腊语', it, false);
+      $('el').textContent = '';
+      await beep();
+      const wait = Math.max(4000, dur*1.8);
+      if(listenOn && SR){
+        $('phase').innerHTML = '<span class="mic"></span>轮到你：说出希腊语';
+        const out = await listen(wait);
+        const res = judge(it.el, out);
+        if(!skipFlag && !stopFlag){ record(it.id, 'learn', res); $('verdict').textContent = res.r==='na' ? '' : LABEL[res.r]; }
+      } else await sleep(wait);
+      if(skipFlag || stopFlag) continue;
+      show('答案', it, true);
+      await speak(it.el, 'el-GR', rate); await sleep(1200);
+    }
+    setProg(items.length, items.length);
+  }
+}
+async function runTest(){
+  const q = testQueue(), playAns = $('playAns').checked;
+  let ok=0, n=0;
+  for(let i=0; i<q.length && !stopFlag; i++){
+    skipFlag = false;
+    const it = byId[q[i]]; setProg(i, q.length);
+    $('heard').textContent=''; $('verdict').textContent='';
+    show(`自测 ${i+1}/${q.length}`, it, false); $('el').textContent='';
+    await speak(it.zh, 'zh-CN', 1); await sleep(300);
+    if(skipFlag || stopFlag) continue;
+    await beep();
+    $('phase').innerHTML = '<span class="mic"></span>请说希腊语';
+    const words = it.el.split(' ').length;
+    const out = await listen(Math.max(6000, words*1100));
+    if(stopFlag) break;
+    const res = skipFlag ? {r:'bad', s:0, heard:''} : judge(it.el, out);
+    record(it.id, 'test', res);
+    if(res.r === 'na'){ showWarn(ERRTXT[res.err] || ('语音识别出错：'+res.err)); }
+    else { n++; if(res.r==='ok') ok++; }
+    $('verdict').textContent = LABEL[res.r];
+    $('verdict').style.color = {ok:'var(--ok)',mid:'var(--mid)',bad:'var(--bad)',na:'inherit'}[res.r];
+    skipFlag = false;
+    if(res.r==='ok') await goodTone(); else if(res.r!=='na') await badTone();
+    if(playAns){ show('答案', it, true); await speak(it.el, 'el-GR', +$('rate').value); }
+    await sleep(1000);
+    $('verdict').style.color = '';
+  }
+  setProg(1,1);
+  if(!stopFlag) show(`自测结束：${n}句里说对 ${ok} 句`, null);
+  if(!stopFlag) await speak(`自测结束，说对${ok}句，共${n}句`, 'zh-CN', 1);
+}
+async function start(){
+  if(running) return stop();
+  stopFlag = false; skipFlag = false; running = true;
+  $('go').textContent = '停止'; $('skip').disabled = false;
+  beep(1,10,0); // unlock audio on user gesture
+  if(synth){ synth.cancel(); }
+  checkVoices();
+  keepAwake(true); tickTime();
+  try{ mode==='test' ? await runTest() : await runLearn(); } catch(e){ showWarn('出错了：'+e.message); }
+  const wasStopped = stopFlag;
+  running = false; tickTime(); keepAwake(false);
+  $('go').textContent = '开始'; $('skip').disabled = true;
+  if(!wasStopped && mode==='learn'){ show('这一轮学完了。可以去“自测”试试。', null); }
+  renderList();
+}
+function stop(){ stopFlag = true; if(synth) synth.cancel(); $('phase').textContent = '已停止'; }
+function showWarn(t){ $('warn').textContent = t; $('warn').hidden = false; }
+function checkVoices(){
+  loadVoices();
+  if(!synth){ showWarn('这个浏览器不能朗读，请用 Chrome。'); return; }
+  if(voices.length && !pick('el-GR')) showWarn('手机里没有希腊语朗读语音：请到 设置 → 文字转语音 → Google 语音引擎 → 安装语音数据，下载“希腊语”。');
+}
+
+// ---------- report ----------
+function dayStats(d){
+  const L = db.log.filter(l => l.day===d && l.mode==='test' && l.r!=='na');
+  const c = {ok:0, mid:0, bad:0}; L.forEach(l=>c[l.r]++);
+  const n = L.length, pct = n ? Math.round(c.ok/n*100) : null;
+  const P = db.log.filter(l => l.day===d && l.mode==='learn' && l.r!=='na');
+  return {...c, n, pct, learnN:P.length, learnOk:P.filter(l=>l.r==='ok').length, mins: Math.round((db.secs[d]||0)/60)};
+}
+function streak(){
+  let s=0, d=dayStr();
+  if(!(db.secs[d] > 30)) d = addDays(d,-1);
+  while(db.secs[d] > 30){ s++; d = addDays(d,-1); }
+  return s;
+}
+function reportText(){
+  const d = dayStr(), st = dayStats(d), y = dayStats(addDays(d,-1));
+  const [ , m, dd] = d.split('-').map(Number);
+  const stuck = {};
+  db.log.filter(l=>l.day===d && l.mode==='test' && (l.r==='bad'||l.r==='mid')).forEach(l=>{ stuck[l.id]=l; });
+  const lines = [`希腊语今日报告 · ${m}月${dd}日`, `课程：${LESSON.name}`, `学习时长：约 ${st.mins} 分钟`];
+  if(st.learnN) lines.push(`学习中跟说：${st.learnN} 次，说对 ${st.learnOk} 次`);
+  if(st.n){
+    lines.push(`自测：${st.n} 句 → 说对 ${st.ok} · 部分对 ${st.mid} · 没说出 ${st.bad}（正确率 ${st.pct}%）`);
+    if(y.pct !== null) lines.push(`比昨天：${st.pct-y.pct>=0?'+':''}${st.pct-y.pct}%`);
+  } else lines.push('自测：今天还没做');
+  const ids = Object.keys(stuck);
+  if(ids.length){
+    lines.push('卡住的句子：');
+    ids.forEach(id => { const it=byId[id]; lines.push(`· ${it.zh}（${it.el}）`); });
+  }
+  const mastered = LESSON.items.filter(x => (db.srs[x.id]?.box||0) >= 2).length;
+  lines.push(`本课已掌握：${mastered}/${LESSON.items.length} 句`);
+  const s = streak(); if(s>1) lines.push(`连续练习：${s} 天`);
+  return lines.join('\n');
+}
+function renderReport(){
+  const st = dayStats(dayStr());
+  $('today').innerHTML = [[st.mins,'分钟'],[st.n,'自测句数'],[st.pct===null?'–':st.pct+'%','说对']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  const days = Array.from({length:7},(_,i)=>addDays(dayStr(), i-6));
+  $('days').innerHTML = days.map(d => { const p = dayStats(d).pct; const [, m, dd] = d.split('-').map(Number);
+    return `<div title="${d}">${p===null?'':p+'%'}<i style="height:${p===null?0:Math.max(3,p*0.6)}px"></i>${m}/${dd}</div>`; }).join('');
+  $('rep').textContent = reportText();
+  $('mastery').innerHTML = LESSON.items.map(x => {
+    const L = db.log.filter(l=>l.id===x.id && l.mode==='test' && l.r!=='na');
+    const ok = L.filter(l=>l.r==='ok').length;
+    const last = L[L.length-1];
+    const r = last ? last.r : null;
+    return `<li><span class="z">${esc(x.zh)}</span><span class="tag ${r?'t-'+r:''}">${L.length?ok+'/'+L.length:'未测'}</span><span class="g">${esc(x.el)}${last&&last.heard?'<br>上次听到：'+esc(last.heard):''}</span></li>`;
+  }).join('');
+}
+async function share(){
+  const text = reportText();
+  if(navigator.share){
+    try{ await navigator.share({title:'希腊语今日报告', text}); $('shareMsg').textContent=''; return; }
+    catch(e){ if(e.name==='AbortError') return; }
+  }
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(text);
+  $('shareMsg').innerHTML = `这台设备不能直接分享。已尝试复制，也可以 <a href="${wa}">用 WhatsApp 发送</a>。`;
+  copy();
+}
+async function copy(){
+  try{ await navigator.clipboard.writeText(reportText()); $('shareMsg').textContent = '已复制，粘贴到微信或 WhatsApp 发送即可。'; }
+  catch(e){ $('shareMsg').textContent = '复制失败，请长按上面的文字手动复制。'; }
+}
+let resetArm = false;
+function reset(){
+  if(!resetArm){ resetArm = true; $('resetMsg').textContent = '再点一次确认清空。'; setTimeout(()=>{resetArm=false; $('resetMsg').textContent='';}, 4000); return; }
+  db = {log:[], srs:{}, secs:{}, opts:{}}; save(); resetArm=false; $('resetMsg').textContent='已清空。'; renderReport(); renderList();
+}
+
+// ---------- options persistence ----------
+['showEl','learnListen','playAns'].forEach(id=>{ if(id in db.opts) $(id).checked = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).checked; save(); }); });
+['rounds','rate'].forEach(id=>{ if(id in db.opts) $(id).value = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }); });
+
+$('tLearn').addEventListener('click', ()=>setTab('learn'));
+$('tTest').addEventListener('click', ()=>setTab('test'));
+$('tReport').addEventListener('click', ()=>setTab('report'));
+$('go').addEventListener('click', start);
+$('skip').addEventListener('click', ()=>{ skipFlag = true; if(synth) synth.cancel(); });
+$('share').addEventListener('click', share);
+$('copy').addEventListener('click', copy);
+$('reset').addEventListener('click', reset);
+
+$('lessonName').textContent = LESSON.name + ' · ' + LESSON.items.length + '句';
+if(location.hash === '#test') setTab('test'); else if(location.hash === '#report') setTab('report'); else renderList();
+prepSR();
+if(!SR) showWarn('这个浏览器不支持语音识别，自测需要用安卓上的 Chrome 打开。');
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// expose for tests
+window.__greek = {score, norm, grade, reportText, testQueue, record, db:()=>db};
+}
+</script>
+</body>
+</html>
