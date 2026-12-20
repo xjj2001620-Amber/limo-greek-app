@@ -76,12 +76,15 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
       <div class="el" id="el"></div>
       <div class="heard" id="heard"></div>
       <div class="verdict" id="verdict"></div>
+      <div class="row" id="self" hidden><button class="sec" data-r="ok">说对</button><button class="sec" data-r="mid">部分对</button><button class="sec" data-r="bad">没说出</button></div>
       <div class="bar"><i id="prog"></i></div>
     </div>
     <div class="row">
       <button class="big" id="go">开始</button>
       <button class="sec" id="skip" disabled>下一句</button>
     </div>
+    <p class="note" id="srStatus">正在检查本机语音识别…</p>
+    <div class="row" id="srInstallRow" hidden><button class="sec" id="srInstall">下载希腊语本机识别包</button></div>
     <div id="learnOpts">
       <label class="opt"><input type="checkbox" id="showEl" checked> 屏幕上显示希腊语原文</label>
       <label class="opt"><input type="checkbox" id="learnListen" checked> 学习时在“轮到你说”的停顿里也悄悄记录</label>
@@ -96,7 +99,7 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
     </div>
     <div id="testOpts" hidden>
       <label class="opt"><input type="checkbox" id="playAns" checked> 说完后播放标准答案</label>
-      <p class="note">自测：只播中文，“嘟”一声后说出希腊语。手机自动判断说对 / 部分对 / 没说出。昨天卡住的句子会出现两次。</p>
+      <p class="note">自测：只播中文，“嘟”一声后说出希腊语。本机识别就绪时自动判断说对 / 部分对 / 没说出；没就绪时听完答案可以自己点一下评分（不点也行）。昨天卡住的句子会出现两次。</p>
     </div>
     <h2>本课句子</h2>
     <ol class="list" id="list"></ol>
@@ -242,25 +245,36 @@ const badTone = ()=> beep(300,220,0.14);
 
 // ---------- speech recognition ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let srLocal = false, srProblem = '';
+// 隐私：只用本机识别。不支持、识别包未就绪或出错时，关闭自动打分，绝不切到云端。
+let srLocal = false;
+function srSet(on, msg, canInstall=false){
+  srLocal = on;
+  $('srStatus').textContent = msg;
+  $('srInstallRow').hidden = !canInstall;
+}
 async function prepSR(){
-  if(!SR){ srProblem = '这个浏览器不支持语音识别，请用安卓上的 Chrome 打开。'; return; }
+  if(!SR) return srSet(false, '自动打分已关闭：这个浏览器不支持语音识别。学习跟练照常可用。');
+  if(!SR.available) return srSet(false, '自动打分已关闭：这个浏览器不支持“只在本机识别”，为保护隐私不会用联网识别。学习跟练照常可用。请把 Chrome 更新到最新版再试。');
   try{
-    if(SR.available){
-      const st = await SR.available({langs:['el-GR'], processLocally:true});
-      if(st === 'available') srLocal = true;
-      else if((st === 'downloadable' || st === 'downloading') && SR.install){
-        SR.install({langs:['el-GR'], processLocally:true}).then(ok=>{ if(ok) srLocal = true; }).catch(()=>{});
-      }
-    }
-  }catch(e){}
+    const st = await SR.available({langs:['el-GR'], processLocally:true});
+    if(st === 'available') return srSet(true, '自动打分已开启：只在本机识别，声音不离开手机。');
+    if(st === 'downloadable' || st === 'downloading') return srSet(false, '自动打分暂未开启：需要先下载希腊语本机识别包（只下载一次）。', !!SR.install);
+    return srSet(false, '自动打分已关闭：这台手机不支持希腊语本机识别，为保护隐私不会用联网识别。学习跟练照常可用。');
+  }catch(e){ return srSet(false, '自动打分已关闭：无法确认本机识别。学习跟练照常可用。'); }
+}
+async function installSR(){
+  $('srStatus').textContent = '正在下载希腊语本机识别包…';
+  try{ const ok = await SR.install({langs:['el-GR'], processLocally:true}); if(!ok) throw 0; }
+  catch(e){ return srSet(false, '下载没有成功，自动打分保持关闭。可以连上 Wi-Fi 后再试。', true); }
+  prepSR();
 }
 function listen(ms){
   return new Promise(res => {
-    if(!SR || stopFlag || skipFlag) return res({alts:[], err:'nosr'});
+    if(!SR || !srLocal || stopFlag || skipFlag) return res({alts:[], err:'local-off'});
     const r = new SR();
     r.lang = 'el-GR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
-    if(srLocal){ try{ r.processLocally = true; }catch(e){} }
+    r.processLocally = true;
+    if(r.processLocally !== true) return res({alts:[], err:'local-off'});
     let finals = [], interim = '', err = '', done = false;
     r.onresult = e => {
       interim = '';
@@ -271,7 +285,7 @@ function listen(ms){
       const shown = finals.map(f=>f[0]).join(' ') + ' ' + interim;
       $('heard').textContent = '听到：' + shown.trim();
     };
-    r.onerror = e => { err = e.error; };
+    r.onerror = e => { err = e.error; if(/language-not-supported|service-not-allowed|network/.test(e.error)) srSet(false, '自动打分已关闭：本机识别不可用（'+e.error+'），不会改用联网识别。学习跟练照常可用。'); };
     const end = () => {
       if(done) return; done = true; clearInterval(w); clearTimeout(tm);
       // build candidate strings: each alternative of the last final, joined with earlier best finals
@@ -288,12 +302,12 @@ function listen(ms){
   });
 }
 function judge(target, out){
-  if(!out.alts.length && out.err && out.err !== 'no-speech') return {r:'na', s:0, heard:'', err:out.err};
+  if(!out.alts.length && out.err && out.err !== 'no-speech' && out.err !== 'aborted') return {r:'na', s:0, heard:'', err:out.err};
   let best = 0, heard = out.alts[0] || '';
   for(const a of out.alts){ const s = score(target, a); if(s > best){ best = s; heard = a; } }
   return {r: grade(best), s: Math.round(best*100)/100, heard};
 }
-const ERRTXT = {'network':'语音识别需要网络（手机流量即可）', 'not-allowed':'没有麦克风权限：请在 Chrome 里允许麦克风', 'service-not-allowed':'没有麦克风权限', 'audio-capture':'没找到麦克风', 'language-not-supported':'手机还没装希腊语语音识别'};
+const ERRTXT = {'local-off':'', 'not-allowed':'没有麦克风权限：请在 Chrome 里允许麦克风', 'service-not-allowed':'没有麦克风权限', 'audio-capture':'没找到麦克风', 'language-not-supported':'手机还没装希腊语语音识别'};
 
 // ---------- spaced repetition ----------
 const GAPS = [1,1,2,4,7,14];
@@ -398,7 +412,7 @@ async function runLearn(){
       $('el').textContent = '';
       await beep();
       const wait = Math.max(4000, dur*1.8);
-      if(listenOn && SR){
+      if(listenOn && srLocal){
         $('phase').innerHTML = '<span class="mic"></span>轮到你：说出希腊语';
         const out = await listen(wait);
         const res = judge(it.el, out);
@@ -422,14 +436,27 @@ async function runTest(){
     await speak(it.zh, 'zh-CN', 1); await sleep(300);
     if(skipFlag || stopFlag) continue;
     await beep();
+    const words = it.el.split(' ').length, wait = Math.max(6000, words*1100);
+    if(!srLocal){
+      $('phase').textContent = '请说希腊语';
+      await sleep(wait);
+      if(stopFlag) break;
+      skipFlag = false;
+      show('答案 · 可以点一下自评', it, true);
+      $('self').hidden = false; selfPick = null;
+      await speak(it.el, 'el-GR', +$('rate').value);
+      const t0 = Date.now(); while(!selfPick && !stopFlag && !skipFlag && Date.now()-t0 < 5000) await sleep(150);
+      $('self').hidden = true;
+      if(selfPick){ record(it.id, 'test', {r:selfPick, s:0, heard:'（自评）'}); n++; if(selfPick==='ok') ok++; $('verdict').textContent = LABEL[selfPick]; }
+      await sleep(800); $('verdict').textContent = '';
+      continue;
+    }
     $('phase').innerHTML = '<span class="mic"></span>请说希腊语';
-    const words = it.el.split(' ').length;
-    const out = await listen(Math.max(6000, words*1100));
+    const out = await listen(wait);
     if(stopFlag) break;
     const res = skipFlag ? {r:'bad', s:0, heard:''} : judge(it.el, out);
-    record(it.id, 'test', res);
-    if(res.r === 'na'){ showWarn(ERRTXT[res.err] || ('语音识别出错：'+res.err)); }
-    else { n++; if(res.r==='ok') ok++; }
+    if(res.r !== 'na'){ record(it.id, 'test', res); n++; if(res.r==='ok') ok++; }
+    else if(ERRTXT[res.err] !== '') showWarn(ERRTXT[res.err] || ('语音识别出错：'+res.err));
     $('verdict').textContent = LABEL[res.r];
     $('verdict').style.color = {ok:'var(--ok)',mid:'var(--mid)',bad:'var(--bad)',na:'inherit'}[res.r];
     skipFlag = false;
@@ -439,8 +466,9 @@ async function runTest(){
     $('verdict').style.color = '';
   }
   setProg(1,1);
-  if(!stopFlag) show(`自测结束：${n}句里说对 ${ok} 句`, null);
-  if(!stopFlag) await speak(`自测结束，说对${ok}句，共${n}句`, 'zh-CN', 1);
+  if(!stopFlag && n) show(`自测结束：${n}句里说对 ${ok} 句`, null);
+  if(!stopFlag && !n) show('自测结束', null);
+  if(!stopFlag && n) await speak(`自测结束，说对${ok}句，共${n}句`, 'zh-CN', 1);
 }
 async function start(){
   if(running) return stop();
@@ -488,6 +516,8 @@ function reportText(){
   if(st.learnN) lines.push(`学习中跟说：${st.learnN} 次，说对 ${st.learnOk} 次`);
   if(st.n){
     lines.push(`自测：${st.n} 句 → 说对 ${st.ok} · 部分对 ${st.mid} · 没说出 ${st.bad}（正确率 ${st.pct}%）`);
+    const selfN = db.log.filter(l=>l.day===d && l.mode==='test' && l.heard==='（自评）').length;
+    if(selfN) lines.push(`（其中 ${selfN} 句是他自己评的分）`);
     if(y.pct !== null) lines.push(`比昨天：${st.pct-y.pct>=0?'+':''}${st.pct-y.pct}%`);
   } else lines.push('自测：今天还没做');
   const ids = Object.keys(stuck);
@@ -553,8 +583,10 @@ $('reset').addEventListener('click', reset);
 
 $('lessonName').textContent = LESSON.name + ' · ' + LESSON.items.length + '句';
 if(location.hash === '#test') setTab('test'); else if(location.hash === '#report') setTab('report'); else renderList();
+let selfPick = null;
+$('self').addEventListener('click', e => { const b = e.target.closest('button'); if(b) selfPick = b.dataset.r; });
+$('srInstall').addEventListener('click', installSR);
 prepSR();
-if(!SR) showWarn('这个浏览器不支持语音识别，自测需要用安卓上的 Chrome 打开。');
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // expose for tests
