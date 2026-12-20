@@ -86,7 +86,13 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
       <label class="opt"><input type="checkbox" id="showEl" checked> 屏幕上显示希腊语原文</label>
       <label class="opt"><input type="checkbox" id="learnListen" checked> 学习时在“轮到你说”的停顿里也悄悄记录</label>
       <label class="opt">播放 <select id="rounds"><option value="1">1遍</option><option value="2">2遍</option><option value="3">3遍</option><option value="99">一直循环</option></select> 整课</label>
-      <label class="opt">希腊语语速 <select id="rate"><option value="0.8">慢</option><option value="0.95" selected>正常偏慢</option><option value="1.05">正常</option></select></label>
+      <label class="opt">希腊语语速 <select id="rate"><option value="0.55">很慢</option><option value="0.7">慢</option><option value="0.85" selected>正常偏慢</option><option value="1">正常</option></select></label>
+    </div>
+    <div id="voiceOpts">
+      <label class="opt">希腊语音色 <select id="elVoice"></select></label>
+      <label class="opt">中文音色 <select id="zhVoice"></select></label>
+      <div class="row"><button class="sec" id="tryVoice">试听音色</button></div>
+      <p class="note">音色来自手机自带的语音。带“自然”“增强”“Google”字样的通常更像真人。安卓上可在 设置 → 文字转语音 → Google 语音引擎 里下载更好的希腊语语音。</p>
     </div>
     <div id="testOpts" hidden>
       <label class="opt"><input type="checkbox" id="playAns" checked> 说完后播放标准答案</label>
@@ -180,10 +186,32 @@ const LABEL = {ok:'说对', mid:'部分对', bad:'没说出', na:'未检测'};
 // ---------- audio helpers ----------
 const synth = window.speechSynthesis;
 let voices = [];
-function loadVoices(){ voices = synth ? synth.getVoices() : []; }
-if(synth){ loadVoices(); synth.onvoiceschanged = loadVoices; }
-const pick = lang => voices.find(v=>v.lang.replace('_','-').toLowerCase()===lang.toLowerCase())
-                   || voices.find(v=>v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+function loadVoices(){ voices = synth ? synth.getVoices() : []; if(typeof fillVoices === 'function') fillVoices(); }
+if(synth){ synth.onvoiceschanged = loadVoices; }
+const langOf = v => v.lang.replace('_','-').toLowerCase();
+function voiceRank(v, lang){
+  let s = 0; const n = v.name.toLowerCase();
+  if(langOf(v) === lang.toLowerCase()) s += 5;
+  if(/natural|neural|enhanced|premium|online|wavenet|studio/.test(n)) s += 10;
+  if(/google/.test(n)) s += 6;
+  if(!v.localService) s += 3;
+  if(/compact|espeak/.test(n)) s -= 8;
+  return s;
+}
+const voicesFor = lang => voices.filter(v => langOf(v).startsWith(lang.slice(0,2).toLowerCase()))
+                                .sort((a,b) => voiceRank(b,lang) - voiceRank(a,lang));
+function pick(lang){
+  const sel = $(lang.startsWith('el') ? 'elVoice' : 'zhVoice');
+  const list = voicesFor(lang);
+  return list.find(v => v.voiceURI === sel.value) || list[0];
+}
+function fillVoices(){
+  [['elVoice','el-GR'],['zhVoice','zh-CN']].forEach(([id,lang]) => {
+    const sel = $(id), list = voicesFor(lang), want = db.opts[id] || sel.value;
+    sel.innerHTML = list.length ? list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)}${v.localService?'':'（联网）'}</option>`).join('') : '<option value="">没有可用语音</option>';
+    if(list.some(v => v.voiceURI === want)) sel.value = want;
+  });
+}
 let stopFlag = false, skipFlag = false;
 const sleep = ms => new Promise(r => { const t0=Date.now(); const tick=()=>{ if(stopFlag||skipFlag||Date.now()-t0>=ms) r(); else setTimeout(tick,100); }; tick(); });
 function speak(text, lang, rate=1){
@@ -509,7 +537,10 @@ function reset(){
 
 // ---------- options persistence ----------
 ['showEl','learnListen','playAns'].forEach(id=>{ if(id in db.opts) $(id).checked = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).checked; save(); }); });
-['rounds','rate'].forEach(id=>{ if(id in db.opts) $(id).value = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }); });
+['rounds','rate'].forEach(id=>{ if(id in db.opts && [...$(id).options].some(o=>o.value===db.opts[id])) $(id).value = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }); });
+['elVoice','zhVoice'].forEach(id=>$(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }));
+loadVoices();
+$('tryVoice').addEventListener('click', async()=>{ if(running) return; synth && synth.cancel(); stopFlag=false; skipFlag=false; await speak('墙什么时候能刷完？','zh-CN',1); await speak(LESSON.items[0].el,'el-GR',+$('rate').value); });
 
 $('tLearn').addEventListener('click', ()=>setTab('learn'));
 $('tTest').addEventListener('click', ()=>setTab('test'));
