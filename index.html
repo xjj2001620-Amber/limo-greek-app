@@ -135,16 +135,16 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
 const LESSON = {
   id: 'l1', name: '第1课 · 工地沟通',
   items: [
-    {id:'s1', kw:'βάψιμο', kwZh:'刷漆', key:'刷漆', zh:'你们什么时候能刷完漆？', el:'Πότε θα τελειώσετε το βάψιμο;'},
-    {id:'s2', kw:'συνολικά', kwZh:'总共', key:'总价', zh:'总共要多少钱？', el:'Πόσο θα κοστίσει συνολικά;'},
-    {id:'s3', kw:'τι ώρα', kwZh:'几点', key:'几点来', zh:'你们明天几点来？', el:'Τι ώρα θα έρθετε αύριο;'},
-    {id:'s4', kw:'πλακάκια', kwZh:'瓷砖', key:'瓷砖', zh:'我们还需要更多瓷砖。', el:'Χρειαζόμαστε κι άλλα πλακάκια.'},
-    {id:'s5', kw:'διαρροή', kwZh:'漏水', key:'漏水', zh:'浴室漏水了。', el:'Υπάρχει διαρροή στο μπάνιο.'},
-    {id:'s6', kw:'ρεύμα', kwZh:'电', key:'没电', zh:'厨房没电了。', el:'Δεν έχει ρεύμα στην κουζίνα.'},
-    {id:'s7', kw:'προσφορά', kwZh:'报价', key:'报价', zh:'您能把报价发给我吗？', el:'Μπορείτε να μου στείλετε την προσφορά;'},
-    {id:'s8', kw:'άδεια', kwZh:'许可', key:'许可', zh:'需要城建局的许可吗？', el:'Χρειάζεται άδεια από την πολεοδομία;'},
-    {id:'s9', kw:'υγρός', kwZh:'湿的，没干', key:'墙没干', zh:'小心，墙还没干。', el:'Προσέξτε, ο τοίχος είναι ακόμα υγρός.'},
-    {id:'s10', kw:'πληρώνω', kwZh:'付钱', key:'付款', zh:'活干完了我再付钱给您。', el:'Θα σας πληρώσω όταν τελειώσει η δουλειά.'}
+    {id:'s1', zhKw:'刷完漆', kw:'βάψιμο', kwZh:'刷漆', key:'刷漆', zh:'你们什么时候能刷完漆？', el:'Πότε θα τελειώσετε το βάψιμο;'},
+    {id:'s2', zhKw:'总共', kw:'συνολικά', kwZh:'总共', key:'总价', zh:'总共要多少钱？', el:'Πόσο θα κοστίσει συνολικά;'},
+    {id:'s3', zhKw:'几点', kw:'τι ώρα', kwZh:'几点', key:'几点来', zh:'你们明天几点来？', el:'Τι ώρα θα έρθετε αύριο;'},
+    {id:'s4', zhKw:'瓷砖', kw:'πλακάκια', kwZh:'瓷砖', key:'瓷砖', zh:'我们还需要更多瓷砖。', el:'Χρειαζόμαστε κι άλλα πλακάκια.'},
+    {id:'s5', zhKw:'漏水', kw:'διαρροή', kwZh:'漏水', key:'漏水', zh:'浴室漏水了。', el:'Υπάρχει διαρροή στο μπάνιο.'},
+    {id:'s6', zhKw:'电', kw:'ρεύμα', kwZh:'电', key:'没电', zh:'厨房没电了。', el:'Δεν έχει ρεύμα στην κουζίνα.'},
+    {id:'s7', zhKw:'报价', kw:'προσφορά', kwZh:'报价', key:'报价', zh:'您能把报价发给我吗？', el:'Μπορείτε να μου στείλετε την προσφορά;'},
+    {id:'s8', zhKw:'许可', kw:'άδεια', kwZh:'许可', key:'许可', zh:'需要城建局的许可吗？', el:'Χρειάζεται άδεια από την πολεοδομία;'},
+    {id:'s9', zhKw:'没干', kw:'υγρός', kwZh:'湿的，没干', key:'墙没干', zh:'小心，墙还没干。', el:'Προσέξτε, ο τοίχος είναι ακόμα υγρός.'},
+    {id:'s10', zhKw:'付钱', kw:'πληρώνω', kwZh:'付钱', key:'付款', zh:'活干完了我再付钱给您。', el:'Θα σας πληρώσω όταν τελειώσει η δουλειά.'}
   ]
 };
 const KEY = 'greek-app-v1';
@@ -375,7 +375,11 @@ function setTab(t){
 function show(phase, item, showEl){
   $('phase').textContent = phase;
   $('kw').innerHTML = '';
-  if(item){ $('zh').textContent = item.zh; $('el').innerHTML = showEl ? hl(item) : ''; }
+  if(item){ $('zh').innerHTML = hlZh(item); $('el').innerHTML = showEl ? hl(item) : ''; }
+}
+function hlZh(it){
+  const i = it.zh.indexOf(it.zhKw);
+  return i < 0 ? esc(it.zh) : esc(it.zh.slice(0,i)) + '<mark>' + esc(it.zhKw) + '</mark>' + esc(it.zh.slice(i+it.zhKw.length));
 }
 function hl(it){
   const i = it.el.toLowerCase().indexOf(it.kw.toLowerCase());
@@ -392,7 +396,7 @@ function lastResult(id){
 function renderList(){
   $('list').innerHTML = LESSON.items.map(x => {
     const r = lastResult(x.id);
-    return `<li><span class="z">${esc(x.zh)}</span><span class="tag ${r?'t-'+r:''}">${r?LABEL[r]:'未测'}</span><span class="g"><b>${esc(x.kw)}</b> ${esc(x.kwZh)} · ${hl(x)}</span></li>`;
+    return `<li><span class="z">${hlZh(x)}</span><span class="tag ${r?'t-'+r:''}">${r?LABEL[r]:'未测'}</span><span class="g"><b>${esc(x.kw)}</b> ${esc(x.kwZh)} · ${hl(x)}</span></li>`;
   }).join('');
 }
 function setProg(i,n){ $('prog').style.width = (n? Math.round(i/n*100):0) + '%'; }
