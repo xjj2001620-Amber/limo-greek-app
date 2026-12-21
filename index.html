@@ -26,6 +26,9 @@ main{max-width:720px;margin:0 auto;padding:16px}
 .el{font-size:21px;color:var(--blue);line-height:1.35}
 :root[data-theme=dark] .el{color:#7db4f0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .el{color:#7db4f0}}
+.kw{font-size:30px;font-weight:800;color:var(--acc);line-height:1.2;min-height:0}
+.kw small{display:block;font-size:16px;font-weight:600;color:var(--mut)}
+mark{background:none;color:var(--acc);font-weight:700}
 .heard{font-size:14px;color:var(--mut);min-height:1.5em}
 .verdict{font-weight:700;font-size:20px;min-height:1.4em}
 .mic{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--acc);margin-inline-end:6px;vertical-align:-1px}
@@ -72,6 +75,7 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
   <section id="vPlay">
     <div class="stage" aria-live="polite">
       <div class="phase" id="phase">戴上耳机，点“开始”</div>
+      <div class="kw" id="kw"></div>
       <div class="zh" id="zh"></div>
       <div class="el" id="el"></div>
       <div class="heard" id="heard"></div>
@@ -88,6 +92,7 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
     <div id="learnOpts">
       <label class="opt"><input type="checkbox" id="showEl" checked> 屏幕上显示希腊语原文</label>
       <label class="opt"><input type="checkbox" id="learnListen" checked> 学习时在“轮到你说”的停顿里也悄悄记录</label>
+      <label class="opt">关键词读 <select id="kwReps"><option value="3">3遍</option><option value="5" selected>5遍</option><option value="7">7遍</option></select> ，整句读 <select id="sReps"><option value="2">2遍</option><option value="3" selected>3遍</option><option value="5">5遍</option></select></label>
       <label class="opt">播放 <select id="rounds"><option value="1">1遍</option><option value="2">2遍</option><option value="3">3遍</option><option value="99">一直循环</option></select> 整课</label>
       <label class="opt">希腊语语速 <select id="rate"><option value="0.55">很慢</option><option value="0.7">慢</option><option value="0.85" selected>正常偏慢</option><option value="1">正常</option></select></label>
     </div>
@@ -130,16 +135,16 @@ pre.rep{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:1
 const LESSON = {
   id: 'l1', name: '第1课 · 工地沟通',
   items: [
-    {id:'s1', key:'刷漆', zh:'你们什么时候能刷完漆？', el:'Πότε θα τελειώσετε το βάψιμο;'},
-    {id:'s2', key:'总价', zh:'总共要多少钱？', el:'Πόσο θα κοστίσει συνολικά;'},
-    {id:'s3', key:'几点来', zh:'你们明天几点来？', el:'Τι ώρα θα έρθετε αύριο;'},
-    {id:'s4', key:'瓷砖', zh:'我们还需要更多瓷砖。', el:'Χρειαζόμαστε κι άλλα πλακάκια.'},
-    {id:'s5', key:'漏水', zh:'浴室漏水了。', el:'Υπάρχει διαρροή στο μπάνιο.'},
-    {id:'s6', key:'没电', zh:'厨房没电了。', el:'Δεν έχει ρεύμα στην κουζίνα.'},
-    {id:'s7', key:'报价', zh:'您能把报价发给我吗？', el:'Μπορείτε να μου στείλετε την προσφορά;'},
-    {id:'s8', key:'许可', zh:'需要城建局的许可吗？', el:'Χρειάζεται άδεια από την πολεοδομία;'},
-    {id:'s9', key:'墙没干', zh:'小心，墙还没干。', el:'Προσέξτε, ο τοίχος είναι ακόμα υγρός.'},
-    {id:'s10', key:'付款', zh:'活干完了我再付钱给您。', el:'Θα σας πληρώσω όταν τελειώσει η δουλειά.'}
+    {id:'s1', kw:'βάψιμο', kwZh:'刷漆', key:'刷漆', zh:'你们什么时候能刷完漆？', el:'Πότε θα τελειώσετε το βάψιμο;'},
+    {id:'s2', kw:'συνολικά', kwZh:'总共', key:'总价', zh:'总共要多少钱？', el:'Πόσο θα κοστίσει συνολικά;'},
+    {id:'s3', kw:'τι ώρα', kwZh:'几点', key:'几点来', zh:'你们明天几点来？', el:'Τι ώρα θα έρθετε αύριο;'},
+    {id:'s4', kw:'πλακάκια', kwZh:'瓷砖', key:'瓷砖', zh:'我们还需要更多瓷砖。', el:'Χρειαζόμαστε κι άλλα πλακάκια.'},
+    {id:'s5', kw:'διαρροή', kwZh:'漏水', key:'漏水', zh:'浴室漏水了。', el:'Υπάρχει διαρροή στο μπάνιο.'},
+    {id:'s6', kw:'ρεύμα', kwZh:'电', key:'没电', zh:'厨房没电了。', el:'Δεν έχει ρεύμα στην κουζίνα.'},
+    {id:'s7', kw:'προσφορά', kwZh:'报价', key:'报价', zh:'您能把报价发给我吗？', el:'Μπορείτε να μου στείλετε την προσφορά;'},
+    {id:'s8', kw:'άδεια', kwZh:'许可', key:'许可', zh:'需要城建局的许可吗？', el:'Χρειάζεται άδεια από την πολεοδομία;'},
+    {id:'s9', kw:'υγρός', kwZh:'湿的，没干', key:'墙没干', zh:'小心，墙还没干。', el:'Προσέξτε, ο τοίχος είναι ακόμα υγρός.'},
+    {id:'s10', kw:'πληρώνω', kwZh:'付钱', key:'付款', zh:'活干完了我再付钱给您。', el:'Θα σας πληρώσω όταν τελειώσει η δουλειά.'}
   ]
 };
 const KEY = 'greek-app-v1';
@@ -259,7 +264,7 @@ async function prepSR(){
     const st = await SR.available({langs:['el-GR'], processLocally:true});
     if(st === 'available') return srSet(true, '自动打分已开启：只在本机识别，声音不离开手机。');
     if(st === 'downloadable' || st === 'downloading') return srSet(false, '自动打分暂未开启：需要先下载希腊语本机识别包（只下载一次）。', !!SR.install);
-    return srSet(false, '自动打分已关闭：这台手机不支持希腊语本机识别，为保护隐私不会用联网识别。学习跟练照常可用。');
+    return srSet(false, '自动打分已关闭：这台设备不支持希腊语本机识别，为保护隐私不会用联网识别。学习跟练照常可用。');
   }catch(e){ return srSet(false, '自动打分已关闭：无法确认本机识别。学习跟练照常可用。'); }
 }
 async function installSR(){
@@ -359,7 +364,16 @@ function setTab(t){
 }
 function show(phase, item, showEl){
   $('phase').textContent = phase;
-  if(item){ $('zh').textContent = item.zh; $('el').textContent = showEl ? item.el : ''; }
+  $('kw').innerHTML = '';
+  if(item){ $('zh').textContent = item.zh; $('el').innerHTML = showEl ? hl(item) : ''; }
+}
+function hl(it){
+  const i = it.el.toLowerCase().indexOf(it.kw.toLowerCase());
+  return i < 0 ? esc(it.el) : esc(it.el.slice(0,i)) + '<mark>' + esc(it.el.slice(i, i+it.kw.length)) + '</mark>' + esc(it.el.slice(i+it.kw.length));
+}
+function showKw(phase, it, showEl){
+  $('phase').textContent = phase; $('zh').textContent = ''; $('el').textContent = '';
+  $('kw').innerHTML = (showEl ? esc(it.kw) : '') + '<small>' + esc(it.kwZh) + '</small>';
 }
 function lastResult(id){
   for(let i=db.log.length-1;i>=0;i--){ const l=db.log[i]; if(l.id===id && l.mode==='test' && l.r!=='na') return l.r; }
@@ -368,7 +382,7 @@ function lastResult(id){
 function renderList(){
   $('list').innerHTML = LESSON.items.map(x => {
     const r = lastResult(x.id);
-    return `<li><span class="z">${esc(x.zh)}</span><span class="tag ${r?'t-'+r:''}">${r?LABEL[r]:'未测'}</span><span class="g">${esc(x.el)}</span></li>`;
+    return `<li><span class="z">${esc(x.zh)}</span><span class="tag ${r?'t-'+r:''}">${r?LABEL[r]:'未测'}</span><span class="g"><b>${esc(x.kw)}</b> ${esc(x.kwZh)} · ${hl(x)}</span></li>`;
   }).join('');
 }
 function setProg(i,n){ $('prog').style.width = (n? Math.round(i/n*100):0) + '%'; }
@@ -399,11 +413,20 @@ async function runLearn(){
       skipFlag = false;
       const it = items[i]; setProg(i, items.length);
       $('heard').textContent=''; $('verdict').textContent='';
-      show(`第${r+1}遍 · ${i+1}/${items.length} · 中文`, it, false);
+      const kwReps = +$('kwReps').value, sReps = +$('sReps').value;
+      showKw(`${i+1}/${items.length} · 关键词`, it, showEl);
+      await speak(it.kwZh, 'zh-CN', 1); await sleep(500);
+      for(let k=1;k<=kwReps && !skipFlag && !stopFlag;k++){
+        showKw(`关键词 ${k}/${kwReps} · 跟着说`, it, showEl);
+        const d = await speak(it.kw, 'el-GR', rate);
+        await sleep(Math.max(1200, d*1.5));
+      }
+      if(skipFlag || stopFlag) continue;
+      show(`第${r+1}遍 · ${i+1}/${items.length} · 整句中文`, it, false);
       await speak(it.zh, 'zh-CN', 1); await sleep(600);
       let dur = 2500;
-      for(let k=1;k<=3 && !skipFlag && !stopFlag;k++){
-        show(`希腊语 ${k}/3 · 跟着说`, it, showEl);
+      for(let k=1;k<=sReps && !skipFlag && !stopFlag;k++){
+        show(`整句 ${k}/${sReps} · 跟着说`, it, showEl);
         dur = await speak(it.el, 'el-GR', rate) || dur;
         await sleep(Math.max(1500, dur*1.2));
       }
@@ -567,7 +590,7 @@ function reset(){
 
 // ---------- options persistence ----------
 ['showEl','learnListen','playAns'].forEach(id=>{ if(id in db.opts) $(id).checked = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).checked; save(); }); });
-['rounds','rate'].forEach(id=>{ if(id in db.opts && [...$(id).options].some(o=>o.value===db.opts[id])) $(id).value = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }); });
+['rounds','rate','kwReps','sReps'].forEach(id=>{ if(id in db.opts && [...$(id).options].some(o=>o.value===db.opts[id])) $(id).value = db.opts[id]; $(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }); });
 ['elVoice','zhVoice'].forEach(id=>$(id).addEventListener('change',()=>{ db.opts[id]=$(id).value; save(); }));
 loadVoices();
 $('tryVoice').addEventListener('click', async()=>{ if(running) return; synth && synth.cancel(); stopFlag=false; skipFlag=false; await speak('墙什么时候能刷完？','zh-CN',1); await speak(LESSON.items[0].el,'el-GR',+$('rate').value); });
